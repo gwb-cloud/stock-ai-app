@@ -15,17 +15,22 @@ api_key = st.sidebar.text_input("输入你的 API Key", type="password")
 stock_code = st.sidebar.text_input("输入 A 股代码 (例如 600519)", value="600519")
 
 # 核心数据获取函数
-@st.cache_data
+@st.cache_data(ttl=3600)  # 缓存 1 小时，避免重复请求被封
 def get_data(symbol):
     suffix = ".SS" if symbol.startswith("6") else ".SZ"
     yf_symbol = f"{symbol}{suffix}"
-    stock = yf.Ticker(yf_symbol)
-    df = stock.history(period="2mo")
-    if df.empty: return None
-    df = df.reset_index()
-    # 简单的列名映射
-    df = df.rename(columns={'Date': '日期', 'Open': '开盘', 'Close': '收盘', 'High': '最高', 'Low': '最低'})
-    return df[['日期', '开盘', '收盘', '最高', '最低']].tail(30)
+    
+    try:
+        stock = yf.Ticker(yf_symbol)
+        df = stock.history(period="2mo")
+        if df.empty: 
+            return None
+        df = df.reset_index()
+        df = df.rename(columns={'Date': '日期', 'Open': '开盘', 'Close': '收盘', 'High': '最高', 'Low': '最低'})
+        return df[['日期', '开盘', '收盘', '最高', '最低']].tail(30)
+    except Exception as e:
+        st.error(f"获取数据被限流或出错: {e}。请稍后再试，或更换其他股票代码。")
+        return None
 
 # AI 分析函数
 def call_llm(prompt, key):
