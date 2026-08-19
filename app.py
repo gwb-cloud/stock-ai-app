@@ -34,12 +34,23 @@ def get_stock_info_and_data(symbol):
 # 获取数据并渲染基本面和图表
 info, df = get_stock_info_and_data(stock_code)
 
-
-# ... (前面的数据获取和多轮对话逻辑保持不变)
-
 if df is not None and info is not None:
-    # 顶部财务指标看板 (略...)
+    # 顶部财务指标看板
+    st.subheader(f"📊 {stock_code} 基础财务与估值指标")
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.metric("市盈率 (PE)", info.get("trailingPE", "暂无数据"))
+    with col2:
+        st.metric("市净率 (PB)", info.get("priceToBook", "暂无数据"))
+    with col3:
+        market_cap = info.get("marketCap")
+        cap_str = f"{market_cap / 1e8:.2f} 亿" if market_cap else "暂无数据"
+        st.metric("总市值", cap_str)
+    with col4:
+        st.metric("行业板块", info.get("sector", "A股标的"))
     
+    # 走势图
+    st.subheader("最近 30 日走势")
     # --- 升级：使用 Plotly 绘制带关键防守划线的专业 K 线/收盘价走势图 ---
     st.subheader(f"📈 {stock_code} 最近 30 日走势与波段防守线")
     
@@ -78,8 +89,20 @@ if df is not None and info is not None:
     
     # 在网页中渲染这个清爽的划线图表
     st.plotly_chart(fig, use_container_width=True)
-    
-    # 后续的 AI 对话和分析上下文 (略...)
+
+    # 准备基础背景数据字符串，供多轮对话调用
+    market_context = f"""
+    【标的资产背景信息】
+    股票代码: {stock_code}
+    市盈率PE: {info.get("trailingPE")}
+    市净率PB: {info.get("priceToBook")}
+    总市值: {info.get("marketCap")}
+    最近30日行情数据摘要：
+    {df.to_string()}
+    """
+else:
+    st.warning("未能自动获取该股票的数据，请检查代码或稍后再试。")
+    market_context = "无有效行情数据"
 
 # --- 2. 多轮对话状态管理 ---
 if "messages" not in st.session_state:
